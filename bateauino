@@ -1,0 +1,287 @@
+#include "Adafruit_GFX.h"
+#include "Adafruit_ILI9341.h"
+
+// ===== PIN DEFINITIONS =====
+#define TFT_DC    9
+#define TFT_CS    10
+#define TFT_RST   14
+
+#define BTN_MENU   21
+#define BTN_CAFFE  47
+#define BTN_VAPORE 48
+#define BTN_FLUSH  45
+
+#define PIN_PRESS   4
+#define PIN_TEMP_C  5
+#define PIN_TEMP_V  6
+
+#define LED_CAFFE   16
+#define LED_VAPORE  17
+#define LED_POMPA   18
+
+// ===== DISPLAY =====
+Adafruit_ILI9341 tft = Adafruit_ILI9341(TFT_CS, TFT_DC, TFT_RST);
+
+// ===== COLORS =====
+#define GREY 0x8410
+
+// ===== SCREENS =====
+enum Screen {
+  MENU,
+  CAFFE,
+  VAPORE,
+  FLUSH
+};
+
+Screen currentScreen = MENU;
+bool screenChanged = true;
+
+// ===== SETUP =====
+void setup() {
+  Serial.begin(115200);
+  delay(500);
+  
+  Serial.println("\n\n=== BATUINO ===\n");
+  
+  // Display
+  tft.begin();
+  tft.setRotation(1);
+  tft.fillScreen(ILI9341_BLACK);
+  Serial.println("[OK] Display initialized");
+  
+  // Buttons
+  pinMode(BTN_MENU, INPUT_PULLUP);
+  pinMode(BTN_CAFFE, INPUT_PULLUP);
+  pinMode(BTN_VAPORE, INPUT_PULLUP);
+  pinMode(BTN_FLUSH, INPUT_PULLUP);
+  Serial.println("[OK] Buttons initialized");
+  
+  // LEDs
+  pinMode(LED_CAFFE, OUTPUT);
+  pinMode(LED_VAPORE, OUTPUT);
+  pinMode(LED_POMPA, OUTPUT);
+  digitalWrite(LED_CAFFE, LOW);
+  digitalWrite(LED_VAPORE, LOW);
+  digitalWrite(LED_POMPA, LOW);
+  Serial.println("[OK] LEDs initialized");
+  
+  Serial.println("\n[SYSTEM] Ready!\n");
+}
+
+// ===== LOOP =====
+void loop() {
+  // Leggi pulsanti senza debounce (per semplicità)
+  if (digitalRead(BTN_MENU) == LOW) {
+    delay(20);  // Debounce minimo
+    if (digitalRead(BTN_MENU) == LOW) {
+      currentScreen = MENU;
+      screenChanged = true;
+      Serial.println("[BTN] MENU pressed");
+      while (digitalRead(BTN_MENU) == LOW) delay(10);  // Aspetta rilascio
+      delay(200);
+    }
+  }
+  
+  if (digitalRead(BTN_CAFFE) == LOW) {
+    delay(20);
+    if (digitalRead(BTN_CAFFE) == LOW) {
+      currentScreen = CAFFE;
+      screenChanged = true;
+      Serial.println("[BTN] CAFFE pressed");
+      while (digitalRead(BTN_CAFFE) == LOW) delay(10);
+      delay(200);
+    }
+  }
+  
+  if (digitalRead(BTN_VAPORE) == LOW) {
+    delay(20);
+    if (digitalRead(BTN_VAPORE) == LOW) {
+      currentScreen = VAPORE;
+      screenChanged = true;
+      Serial.println("[BTN] VAPORE pressed");
+      while (digitalRead(BTN_VAPORE) == LOW) delay(10);
+      delay(200);
+    }
+  }
+  
+  if (digitalRead(BTN_FLUSH) == LOW) {
+    delay(20);
+    if (digitalRead(BTN_FLUSH) == LOW) {
+      currentScreen = FLUSH;
+      screenChanged = true;
+      Serial.println("[BTN] FLUSH pressed");
+      while (digitalRead(BTN_FLUSH) == LOW) delay(10);
+      delay(200);
+    }
+  }
+  
+  // Disegna schermata
+  switch (currentScreen) {
+    case MENU:
+      drawMenuScreen();
+      break;
+    case CAFFE:
+      drawCaffeScreen();
+      break;
+    case VAPORE:
+      drawVaporeScreen();
+      break;
+    case FLUSH:
+      drawFlushScreen();
+      break;
+  }
+  
+  delay(50);
+}
+
+// ===== SCREEN: MENU =====
+void drawMenuScreen() {
+  if (!screenChanged) return;
+  
+  tft.fillScreen(ILI9341_BLACK);
+  
+  // Header
+  tft.setTextColor(ILI9341_ORANGE);
+  tft.setTextSize(2);
+  tft.setCursor(80, 10);
+  tft.println("DeLonghi batuino");
+  
+  tft.drawFastHLine(0, 30, 320, GREY);
+  
+  // --- RIGA 1 ---
+  // Colonna 1
+  drawIcon(10, 45, 95, 85, "CAFFE", ILI9341_CYAN);
+  // Colonna 2
+  drawIcon(112, 45, 95, 85, "VAPORE", ILI9341_RED);
+  // Colonna 3
+  drawIcon(215, 45, 95, 85, "FLUSH", ILI9341_BLUE);
+  
+  // --- RIGA 2 ---
+  // Colonna 1
+  drawIcon(10, 140, 95, 85, "START", ILI9341_YELLOW);
+  // Colonna 2
+  drawIcon(112, 140, 95, 85, "STOP", ILI9341_MAGENTA);
+  // Colonna 3
+  drawIcon(215, 140, 95, 85, "SET", ILI9341_GREEN);
+  
+  // Footer
+  tft.drawFastHLine(0, 235, 320, GREY);
+  tft.setTextColor(GREY);
+  tft.setTextSize(1);
+  tft.setCursor(30, 238);
+  tft.println("Menu - Press buttons to select");
+  
+  screenChanged = false;
+  Serial.println("[SCREEN] Menu");
+}
+
+// ===== SCREEN: CAFFE =====
+void drawCaffeScreen() {
+  if (!screenChanged) return;
+  
+  tft.fillScreen(ILI9341_BLACK);
+  
+  tft.setTextColor(ILI9341_CYAN);
+  tft.setTextSize(2);
+  tft.setCursor(50, 10);
+  tft.println("ESTRAZIONE CAFFE");
+  
+  // Home icon
+  drawHomeIcon(295, 8, ILI9341_CYAN);
+  
+  tft.drawFastHLine(0, 30, 320, GREY);
+  
+  tft.setTextColor(ILI9341_WHITE);
+  tft.setTextSize(1);
+  tft.setCursor(50, 100);
+  tft.println("Schermata Caffè");
+  
+  tft.drawFastHLine(0, 235, 320, GREY);
+  tft.setTextColor(GREY);
+  tft.setCursor(120, 238);
+  tft.println("Press MENU to back");
+  
+  screenChanged = false;
+  Serial.println("[SCREEN] Caffe");
+}
+
+// ===== SCREEN: VAPORE =====
+void drawVaporeScreen() {
+  if (!screenChanged) return;
+  
+  tft.fillScreen(ILI9341_BLACK);
+  
+  tft.setTextColor(ILI9341_RED);
+  tft.setTextSize(2);
+  tft.setCursor(80, 10);
+  tft.println("VAPORE");
+  
+  // Home icon
+  drawHomeIcon(295, 8, ILI9341_RED);
+  
+  tft.drawFastHLine(0, 30, 320, GREY);
+  
+  tft.setTextColor(ILI9341_WHITE);
+  tft.setTextSize(1);
+  tft.setCursor(50, 100);
+  tft.println("Schermata Vapore");
+  
+  tft.drawFastHLine(0, 235, 320, GREY);
+  tft.setTextColor(GREY);
+  tft.setCursor(120, 238);
+  tft.println("Press MENU to back");
+  
+  screenChanged = false;
+  Serial.println("[SCREEN] Vapore");
+}
+
+// ===== SCREEN: FLUSH =====
+void drawFlushScreen() {
+  if (!screenChanged) return;
+  
+  tft.fillScreen(ILI9341_BLACK);
+  
+  tft.setTextColor(ILI9341_YELLOW);
+  tft.setTextSize(2);
+  tft.setCursor(100, 10);
+  tft.println("FLUSH");
+  
+  // Home icon
+  drawHomeIcon(295, 8, ILI9341_YELLOW);
+  
+  tft.drawFastHLine(0, 30, 320, GREY);
+  
+  tft.setTextColor(ILI9341_WHITE);
+  tft.setTextSize(1);
+  tft.setCursor(50, 100);
+  tft.println("Schermata Flush");
+  
+  tft.drawFastHLine(0, 235, 320, GREY);
+  tft.setTextColor(GREY);
+  tft.setCursor(120, 238);
+  tft.println("Press MENU to back");
+  
+  screenChanged = false;
+  Serial.println("[SCREEN] Flush");
+}
+
+// ===== HELPER: Draw Icon =====
+void drawIcon(int x, int y, int w, int h, const char* label, uint16_t color) {
+  tft.drawRect(x, y, w, h, color);
+  tft.drawRect(x+1, y+1, w-2, h-2, color);
+  tft.fillRect(x+2, y+2, w-4, h-4, ILI9341_BLACK);
+  
+  tft.setTextColor(color);
+  tft.setTextSize(2);
+  int textX = x + (w / 2) - (strlen(label) * 6);
+  int textY = y + (h / 2) - 10;
+  tft.setCursor(textX, textY);
+  tft.println(label);
+}
+
+// ===== HELPER: Draw Home Icon (leggero) =====
+void drawHomeIcon(int x, int y, uint16_t color) {
+  tft.fillRect(x, y, 20, 10, color);           // Tetto
+  tft.fillRect(x + 2, y + 10, 16, 12, color); // Corpo
+  tft.fillRect(x + 7, y + 14, 6, 8, ILI9341_BLACK); // Porta
+}
